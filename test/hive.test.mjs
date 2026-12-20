@@ -22,7 +22,7 @@ function keys() {
 Object.assign(process.env,{
   SWARM_REPO_URL:'https://github.com/test/hive',HIVE_GITHUB_REPO_ID:'12',
   HIVE_GITHUB_APP_ID:'55', HIVE_GITHUB_INSTALLATION_ID:'33',HIVE_WEBHOOK_SECRET:'test-webhook',
-  HIVE_OPERATOR_TOKEN:'test-operator',
+  HIVE_OPERATOR_TOKEN:'test-operator',HIVE_PUBLIC_URL:'https://hive.example.test',
   HIVE_GITHUB_PRIVATE_KEY:generateKeyPairSync('rsa',{modulusLength:2048}).privateKey.export({format:'pem',type:'pkcs8'})
 });
 const queen = keys();
@@ -33,10 +33,12 @@ function comment(id,payload,author=81,signature=queen.sign(payload)) {
   return {id,user:{id:author},body:'```swails-hive\n'+JSON.stringify({payload,signature})+'\n```'};
 }
 const comments = [comment(1,activate,82),comment(2,activate,81,'0'.repeat(128))];
+const otherComments = [];
 let privateRepo = true;
 globalThis.fetch = async url => {
   const path = new URL(url).pathname;
   if (path.endsWith('access_tokens')) return Response.json({token:'fixture',expires_at:'2099-01-01'});
+  if (path.endsWith('/issues/3/comments')) return Response.json(otherComments);
   if (path.endsWith('/comments')) return Response.json(comments);
   if (path.endsWith('/issues/1')) return Response.json(issue);
   if (path.endsWith('/issues/3')) return Response.json({...issue,id:43,number:3});
@@ -93,6 +95,20 @@ try {
   await post('/join',{},second.token);
   const other = await call('POST','/api/swarms',{issue:3},operator);
   const otherRoot = '/api/swarms/'+other.id;
+  assert.equal(other.panel_url,'https://hive.example.test/swarms/'+other.id);
+  const otherActivation = {...activate,issue:'43',body_hash:sha(issue.body),hive_url:other.panel_url};
+  otherComments.push(comment(70,{...otherActivation,hive_url:'https://wrong.example.test'+other.panel}));
+  const mismatchedLabel = comment(71,otherActivation);
+  mismatchedLabel.body = 'Hive: https://wrong.example.test'+other.panel+'\n\n'+mismatchedLabel.body;
+  otherComments.push(mismatchedLabel);
+  await call('POST','/api/swarms',{issue:3},operator);
+  assert.equal((await db.query('SELECT version FROM hive WHERE id=$1',[other.id])).rows[0].version,0);
+  const linkedActivation = comment(72,otherActivation);
+  linkedActivation.body = 'Hive: '+other.panel_url+'\n\n'+linkedActivation.body;
+  otherComments.push(linkedActivation);
+  await call('POST','/api/swarms',{issue:3},operator);
+  assert.equal((await db.query('SELECT activation_hash FROM hive WHERE id=$1',[other.id])).rows[0].activation_hash,
+    sha(canonicalize(otherActivation)));
   await call('GET',otherRoot+'/objective',undefined,second.token,404);
   const otherInvite = await call('POST',otherRoot+'/invites',{},operator);
   const otherChallenge = await call('POST',otherRoot+'/credentials/challenge',{key:secondKey.key});

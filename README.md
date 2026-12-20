@@ -157,7 +157,14 @@ the three GitHub IDs encoded as decimal strings. `issue` is the issue's ID
 from the GitHub API.
 
 Activation adds `kind: "activate"`, `key` and `body_hash` (SHA-256 hex of the
-exact UTF-8 issue body). A decision adds `kind: "decision"`, integer `seq`
+exact UTF-8 issue body). For new activations, copy `panel_url` from the import
+response into `hive_url` before signing. To make the URL clickable in GitHub,
+put `Hive: https://YOUR_SWAILS_HOST/swarms/HIVE_ID` on its own line above the
+fenced block. Swails checks both links against the imported Hive. Set
+`HIVE_PUBLIC_URL` if the canonical origin differs from the Vercel production
+domain or the local loopback default. Existing signed activations remain valid.
+You can add a visible Hive link above an existing activation without changing
+the signed payload or its place in the decision chain. A decision adds `kind: "decision"`, integer `seq`
 (starting at 1), `previous`, and `content`. Set `previous` to the SHA-256 hex
 of the canonical activation payload or preceding decision payload.
 

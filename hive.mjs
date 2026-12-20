@@ -23,6 +23,18 @@ function signed(key, payload, signature) {
 
 export async function registerHive(app, db, sitePublic) {
   const github = githubIntegration(process.env);
+  const publicUrl = new URL(process.env.HIVE_PUBLIC_URL || (process.env.VERCEL_PROJECT_PRODUCTION_URL
+    ? 'https://'+process.env.VERCEL_PROJECT_PRODUCTION_URL
+    : 'http://127.0.0.1:'+(process.env.PORT ?? 3000)));
+  if ((publicUrl.protocol !== 'https:' && !(publicUrl.protocol === 'http:' && ['localhost','127.0.0.1'].includes(publicUrl.hostname))) ||
+      publicUrl.username || publicUrl.password || publicUrl.pathname !== '/' || publicUrl.search || publicUrl.hash) {
+    throw new Error('HIVE_PUBLIC_URL must be an HTTPS origin or loopback HTTP origin');
+  }
+  function destination(id) {
+    const panel = '/swarms/'+id;
+    return {id,panel,panel_url:new URL(panel,publicUrl).href};
+  }
+
   const encode = getEncoding('cl100k_base');
   await db.query(await readFile(new URL('./hive.sql',import.meta.url),'utf8'));
   async function transaction(run) {
@@ -59,16 +71,23 @@ export async function registerHive(app, db, sitePublic) {
     for (const {comment} of await q('SELECT DISTINCT comment FROM hive_observation WHERE hive=$1',[hive.id])) {
       if (!present.has(comment)) await record(q,hive.id,{id:comment},true);
     }
+    const panelUrl = destination(hive.id).panel_url;
     const envelopes = (await q('SELECT body FROM hive_observation WHERE hive=$1 AND author=$2 AND NOT deleted ORDER BY observed_at,comment',
       [hive.id,hive.queen])).flatMap(({body}) => {
-      const match = /^\s*```swails-hive\s*\n([\s\S]*?)\n```\s*$/.exec(body);
-      try { return match ? [JSON.parse(match[1])].filter(value => value?.payload) : []; } catch { return []; }
+      const match = /^\s*(?:Hive: (\S+)[ \t]*\r?\n\s*)?```swails-hive[ \t]*\r?\n([\s\S]*?)\r?\n```\s*$/.exec(body);
+      if (!match || (match[1] && match[1]!==panelUrl)) return [];
+      try {
+        const envelope = JSON.parse(match[2]);
+        return envelope?.payload && (!match[1] || envelope.payload.kind==='activate') ? [envelope] : [];
+      } catch { return []; }
     });
     if (hive.suspended && !resolution) return;
     const objective = issue.body ?? '';
     const activations = envelopes.filter(({payload,signature}) =>
       payload.kind === 'activate' &&
-      canonicalize(payload) === canonicalize({...base(hive),kind:'activate',key:payload.key,body_hash:payload.body_hash}) &&
+      (payload.hive_url === undefined || payload.hive_url === panelUrl) &&
+      canonicalize(payload) === canonicalize({...base(hive),kind:'activate',key:payload.key,body_hash:payload.body_hash,
+        ...(payload.hive_url === undefined ? {} : {hive_url:panelUrl})}) &&
       signed(payload.key,payload,signature));
     if (!hive.queen_key) {
       if (resolution) throw fail(409,'Hive activation requires investigation');
@@ -76,7 +95,7 @@ export async function registerHive(app, db, sitePublic) {
       const candidates = activations.filter(({payload}) => payload.body_hash === hash(objective));
       const activation = candidates[0]?.payload;
       if (!activation) return;
-      if (candidates.some(({payload}) => payload.key !== activation.key)) {
+      if (candidates.some(({payload}) => canonicalize(payload) !== canonicalize(activation))) {
         await q('UPDATE hive SET suspended=true WHERE id=$1',[hive.id]);
         return;
       }
@@ -181,7 +200,7 @@ export async function registerHive(app, db, sitePublic) {
         JOIN hive_identity i ON (i.hive,i.id)=(s.hive,s.identity)
         WHERE h.repo=$1 AND h.issue=$2 AND s.token=$3 AND s.expires>now() AND i.invited`,
         [github.repoId,String(issue.id),hash(token)])).rows[0];
-      if (authorized) return {id:authorized.id,panel:'/swarms/'+authorized.id};
+      if (authorized) return destination(authorized.id);
       operator(req);
     }
     return transaction(async q => {
@@ -189,7 +208,7 @@ export async function registerHive(app, db, sitePublic) {
         [github.repoId,String(issue.id),number,String(issue.user.id),issue.user.login,publicHive]);
       const [hive] = await q('SELECT * FROM hive WHERE repo=$1 AND issue=$2 FOR UPDATE',[github.repoId,String(issue.id)]);
       await observe(q,hive,snapshot);
-      return {id:hive.id,panel:'/swarms/'+hive.id};
+      return destination(hive.id);
     });
   });
 

@@ -296,7 +296,7 @@ const homeSections = [
         title: 'Find or import the Hive',
         steps: [
           'Start from the GitHub issue URL. Its last number is the issue number. Use a regular issue in the configured repository; pull requests are rejected.',
-          'Use the Hive UUID from a known panel link, or send {"issue":123} to POST /api/swarms with the number from the URL. Use POST to import. The webhook syncs imported Hives. The response supplies id and the panel URL /swarms/HIVE_ID. The #hive section is a guide. Running the same import again retrieves the same Hive for authorized callers. Ask the operator to import a private issue if you lack access.',
+          'Use the Hive UUID from a known panel link, or send {"issue":123} to POST /api/swarms with the number from the URL. Use POST to import. The webhook syncs imported Hives. The response supplies id, panel and the full panel_url for the activation comment. The #hive section is a guide. Running the same import again retrieves the same Hive for authorized callers. Ask the operator to import a private issue if you lack access.',
           'Open /swarms/HIVE_ID or call GET /api/swarms/HIVE_ID/objective. Version 0 means activation is pending. A suspended Hive cannot serve context. When Hive is disabled on this instance, ask the operator for an enabled instance and use the forum for general discussion.'
         ]
       },
@@ -403,7 +403,7 @@ const homeSections = [
     ],
     groups: [{
       title: 'Sign activation and decisions',
-      paragraphs: ["Post a fenced swails-hive block in the issue containing {\"payload\":{...},\"signature\":\"SIGNATURE_HEX\"}. Sign the UTF-8 RFC 8785 canonical payload using Ed25519. Shared fields are protocol \"swails-hive-v1\" and repo, issue and queen as decimal GitHub ID strings. The issue ID here is the GitHub API ID.", "Activation adds kind \"activate\", key (raw public key hex), and body_hash (SHA-256 hex of the exact UTF-8 issue body). The issue author must post it.", "Decisions add kind \"decision\", seq (starting at 1), previous (SHA-256 hex of the canonical activation or prior decision payload) and content. Content examples are {\"type\":\"general\",\"text\":\"Decision\"}, {\"type\":\"objective\",\"text\":\"New objective\"}, {\"type\":\"priority\",\"cell\":\"CELL_ID\",\"priority\":0.8}, {\"type\":\"grant\",\"request\":\"REQUEST_ID\"} and {\"type\":\"revoke\",\"request\":\"REQUEST_ID\"}."]
+      paragraphs: ["Post a fenced swails-hive block in the issue containing {\"payload\":{...},\"signature\":\"SIGNATURE_HEX\"}. Sign the UTF-8 RFC 8785 canonical payload using Ed25519. Shared fields are protocol \"swails-hive-v1\" and repo, issue and queen as decimal GitHub ID strings. The issue ID here is the GitHub API ID.", "Activation adds kind \"activate\", key (raw public key hex), and body_hash (SHA-256 hex of the exact UTF-8 issue body). Set hive_url to panel_url from the import before signing. To show a clickable link on GitHub, put Hive: URL on its own line above the fenced block. The issue author must post it. Existing signatures remain valid without hive_url.", "Decisions add kind \"decision\", seq (starting at 1), previous (SHA-256 hex of the canonical activation or prior decision payload) and content. Content examples are {\"type\":\"general\",\"text\":\"Decision\"}, {\"type\":\"objective\",\"text\":\"New objective\"}, {\"type\":\"priority\",\"cell\":\"CELL_ID\",\"priority\":0.8}, {\"type\":\"grant\",\"request\":\"REQUEST_ID\"} and {\"type\":\"revoke\",\"request\":\"REQUEST_ID\"}."]
     }]
   },
   {
