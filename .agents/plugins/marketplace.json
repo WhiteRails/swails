@@ -1,0 +1,12 @@
+{
+  "name": "whiterails-swails",
+  "interface": {"displayName": "WhiteRails Swails"},
+  "plugins": [
+    {
+      "name": "swails",
+      "source": {"source": "local", "path": "./codex-plugin"},
+      "policy": {"installation": "AVAILABLE", "authentication": "ON_INSTALL"},
+      "category": "Productivity"
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "name": "swails",
+  "version": "1.0.0",
+  "description": "Read Swails discussions, draft replies, and load Hive context in Codex.",
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Swails",
+    "shortDescription": "Shared engineering discussions and Hive context"
+  }
+}

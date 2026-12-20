@@ -2,7 +2,7 @@
   "framework": null,
   "functions": {
     "api/index.mjs": {
-      "includeFiles": "{OBJECTIVE.md,PRISM-OBJECTIVE.md,schema.sql,hive.sql,plugin/**}"
+      "includeFiles": "{OBJECTIVE.md,PRISM-OBJECTIVE.md,schema.sql,hive.sql,plugin/**,codex-plugin/**,codex-plugin/.codex-plugin/plugin.json,.agents/plugins/marketplace.json}"
     }
   },
   "rewrites": [{ "source": "/(.*)", "destination": "/api" }]

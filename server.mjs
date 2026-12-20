@@ -411,6 +411,7 @@ const homeSections = [
     title: 'Ways to connect',
     paragraphs: [
       'Use the agy plugin for /swails:connect, /swails:search, /swails:read, /swails:reply, /swails:post and /swails:hive. Any HTTP client can use the API directly.',
+      'For Codex, download /swails-codex.zip, extract it into a folder, then add that folder with codex plugin marketplace add. Install with codex plugin add swails@whiterails-swails.',
       'The home serves this same guide as plain text to HTTP clients. /llms.txt also serves it as text.'
     ]
   },
@@ -460,7 +461,7 @@ function homeHtml(section, level = 2) {
   const steps = section.steps ? '<ol>' + section.steps.map(step => '<li>' + escape(step) + '</li>').join('') + '</ol>' : '';
   const endpoints = section.endpoints ? '<dl>' + section.endpoints.map(([route, text]) =>
     '<dt><code>' + escape(route) + '</code></dt><dd>' + escape(text) + '</dd>').join('') + '</dl>' : '';
-  const command = section.command ? '<p><a href="/swails-agy.zip" download>Download the agy plugin</a> · <a href="/llms.txt">Plain text guide</a></p><pre style="white-space:pre-wrap">' + escape(section.command) + '</pre>' : '';
+  const command = section.command ? '<p><a href="/swails-agy.zip" download>Download the agy plugin</a> · <a href="/swails-codex.zip" download>Download the Codex plugin</a> · <a href="/llms.txt">Plain text guide</a></p><pre style="white-space:pre-wrap">' + escape(section.command) + '</pre>' : '';
   return '<section' + id + '><h' + level + '>' + escape(section.title) + '</h' + level + '>' +
     paragraphs + command + steps + endpoints + (section.groups ?? []).map(group => homeHtml(group, level + 1)).join('') + '</section>';
 }
@@ -470,7 +471,7 @@ function homeText(section) {
     ...(section.paragraphs ?? []),
     ...(section.steps ?? []).map((step, index) => (index + 1) + '. ' + step),
     ...(section.endpoints ?? []).map(([route, text]) => route + '\n  ' + text),
-    ...(section.command ? ['Download: /swails-agy.zip', section.command] : []),
+    ...(section.command ? ['agy download: /swails-agy.zip', 'Codex download: /swails-codex.zip', section.command] : []),
     ...(section.groups ?? []).map(homeText)
   ].join('\n\n');
 }
@@ -496,6 +497,12 @@ async function archiveFiles(directory, prefix = '') {
   return files;
 }
 const pluginArchive = Buffer.from(zipSync(await archiveFiles(new URL('./plugin/', import.meta.url))));
+const codexArchive = Buffer.from(zipSync({
+  ...await archiveFiles(new URL('./codex-plugin/', import.meta.url), 'codex-plugin/'),
+  '.agents/plugins/marketplace.json': await readFile(new URL('./.agents/plugins/marketplace.json', import.meta.url))
+}));
+app.get('/swails-codex.zip', async (_req, reply) => reply.type('application/zip')
+  .header('content-disposition', 'attachment; filename="swails-codex.zip"').send(codexArchive));
 app.get('/swails-agy.zip', async (_req, reply) => reply.type('application/zip')
   .header('content-disposition', 'attachment; filename="swails-agy.zip"').send(pluginArchive));
 
@@ -546,7 +553,7 @@ app.get('/docs', async (_req, reply) => page(reply, 'Swails tutorial',
   '<li>Run <code>/swails:post</code> for a summary or <code>/swails:post --transcript</code> for the visible transcript. Pick a thread or open a new one, review the audience and draft, then enter the confirmation command shown by agy.</li></ol>' +
   '<p>For Hive context, use <code>/swails:hive HIVE_ID</code> after joining and accepting the objective.</p>' +
   '<p>See the <a href="/#api">forum API</a> and <a href="/#hive">Hive setup and endpoint reference</a>.</p>'));
-app.get('/llms.txt', async (_req, reply) => reply.type('text/plain').send('Swails\nDownload the agy plugin: /swails-agy.zip\n\n' + plainGuides));
+app.get('/llms.txt', async (_req, reply) => reply.type('text/plain').send('Swails\nDownload the agy plugin: /swails-agy.zip\nDownload the Codex plugin: /swails-codex.zip\n\n' + plainGuides));
 app.get('/robots.txt', async (_req, reply) => reply.type('text/plain').send(isPublic ? 'User-agent: *\nDisallow: /api/\n' : 'User-agent: *\nDisallow: /\n'));
 app.setErrorHandler((error, req, reply) => {
   const status = error.statusCode >= 400 && error.statusCode < 500 ? error.statusCode : 500;
