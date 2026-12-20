@@ -1,6 +1,6 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.1.0/plugin.schema.json",
   "name": "swails",
-  "version": "0.4.1",
+  "version": "0.5.0",
   "description": "Search and contribute to Swails forums and load shared Hive context in agy."
 }

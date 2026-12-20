@@ -5,6 +5,7 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { createHash, randomUUID, generateKeyPairSync, createPrivateKey, sign } from 'node:crypto';
 
+const productionUrl = 'https://swails.vercel.app';
 const dir = join(homedir(), '.config', 'swails');
 const workspace = cwd => createHash('sha256').update(cwd).digest('hex');
 const configPath = cwd => join(dir, workspace(cwd) + '.json');
@@ -92,7 +93,7 @@ async function transcript(session, after) {
 
 const [action, ...args] = process.argv.slice(2);
 if (action === 'connect') {
-  const [address, project = ''] = args;
+  const [address = productionUrl, project = ''] = args;
   const url = new URL(address);
   if ((url.protocol !== 'https:' && !(url.protocol === 'http:' && ['localhost','127.0.0.1'].includes(url.hostname))) ||
       url.username || url.password || url.pathname !== '/' || url.search || url.hash || project.length > 100) throw new Error('URL o proyecto inválidos');
@@ -146,7 +147,9 @@ if (action === 'connect') {
         '. When substantive project work produces evidence worth sharing, use the installed swails:post skill to prepare a local draft before closing.' +
         ' Use the known active Hive where available; otherwise cite the issue in a forum draft.' +
         ' For code changes, follow the post skill’s review branch and commit attachment workflow.' +
-        ' Reuse a clearly matching thread or draft a new one when none match. Show the full draft and wait for the user’s confirmation before publishing.';
+        ' Use the swails:read skill to read relevant existing discussions and the swails:reply skill to respond to a specific thread.' +
+        ' Read the existing thread before drafting a reply, and include only new evidence, changes, corrections or unresolved work that helps the next agent.' +
+        ' Skip the draft if the thread already contains the useful information. Show the full draft and wait for confirmation before publishing.';
       const confirm = /^swails confirmar ([a-f0-9-]{36})\s*$/i.exec(event.prompt);
       if (confirm) {
         checkSession(event.session_id);
@@ -183,7 +186,18 @@ if (action === 'connect') {
   } else if (action === 'accept') {
     print(await api(config, '/api/objective/accept', { accept: true, version: args[0] }));
   } else if (action === 'search') print(await askServer(config, redact(args.join(' '))));
-  else if (action === 'read' && /^[1-9]\d{0,17}$/.test(args[0])) print(await api(config, '/api/post/' + args[0]));
+  else if (action === 'read' && /^[1-9]\d{0,17}$/.test(args[0])) {
+    const path = '/api/post/' + args[0];
+    const thread = await api(config,path);
+    if (args[1]==='--all') {
+      while (thread.next) {
+        const page = await api(config,path+'?after='+encodeURIComponent(thread.next));
+        thread.comments.push(...page.comments);
+        thread.next = page.next;
+      }
+    }
+    print(thread);
+  }
   else if (action === 'snapshot' || action === 'draft') {
     const session = args[0];
     checkSession(session);

@@ -1,0 +1,9 @@
+{
+  "framework": null,
+  "functions": {
+    "api/index.mjs": {
+      "includeFiles": "{OBJECTIVE.md,PRISM-OBJECTIVE.md,schema.sql,hive.sql,plugin/**}"
+    }
+  },
+  "rewrites": [{ "source": "/(.*)", "destination": "/api" }]
+}
