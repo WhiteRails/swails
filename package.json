@@ -1,0 +1,1 @@
+{"name":"swails","private":true,"type":"module","scripts":{"start":"node --env-file-if-exists=.env server.mjs"},"dependencies":{"fastify":"^5","fflate":"^0.8.4","pg":"^8"}}

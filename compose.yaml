@@ -1,0 +1,29 @@
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: swails
+      POSTGRES_PASSWORD: swails
+      POSTGRES_DB: swails
+    volumes:
+      - data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U swails"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+  web:
+    build: .
+    env_file: .env
+    environment:
+      SWARM_OBJECTIVE_PATH: /app/OBJECTIVE.md
+      DATABASE_URL: postgresql://swails:swails@db:5432/swails
+    volumes:
+      - ${SWARM_OBJECTIVE_PATH:-./OBJECTIVE.md}:/app/OBJECTIVE.md:ro
+    ports:
+      - "${PORT:-3000}:${PORT:-3000}"
+    depends_on:
+      db:
+        condition: service_healthy
+volumes:
+  data:
