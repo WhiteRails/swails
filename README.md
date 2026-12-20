@@ -212,8 +212,10 @@ The following routes are relative to `/api/swarms/ID`.
 | `POST /cells/UUID/request-access` | Integer `version` |
 | `GET /context?max_tokens=4000` | Ranked reference text and its cl100k_base token count |
 
-A contribution has `title`, `content`, Boolean `restricted`, and an
+A contribution has `title`, `content`, and an
 `evidence` object with one or more of `provenance`, `method`, and `result`.
+New contributions are open to the Hive audience by default. Set `restricted: true`
+for individual access. Revisions inherit visibility unless `restricted` is supplied.
 Each documented rubric field earns one third of the evidence weight.
 Optional `relations` are objects with `type` (`supports` or `contradicts`),
 `cell` UUID and integer `version`. Relations to inaccessible cells are omitted

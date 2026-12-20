@@ -111,9 +111,10 @@ try {
   const cell = await post('/cells',{title:'shared research',content:'secret material',restricted:true,
     evidence:{provenance:'source',method:'repeatable steps',result:'outcome'}},token);
   await post('/cells/'+cell.id+'/validate',{version:1,positive:true},token,400);
-  const reference = await post('/cells',{title:'public cell',content:'summary',restricted:false,
+  const reference = await post('/cells',{title:'public cell',content:'summary',
     evidence:{result:'recorded'},relations:[{type:'supports',cell:cell.id,version:1}]},token);
   assert.deepEqual((await get('/cells',second.token)).cells.map(c=>c.id),[reference.id]);
+  assert.equal((await get('/cells',second.token)).cells[0].restricted,false);
   assert.deepEqual((await get('/cells',second.token)).cells[0].relations,[]);
   assert.ok(!(await get('/context',second.token)).text.includes('secret material'));
   assert.ok((await get('/context?max_tokens=1',second.token,422)).minimum_required>1);
@@ -138,6 +139,11 @@ try {
   assert.equal(ranked.breakdown.validation,0.05);
   await decision({type:'revoke',request});
   assert.equal((await get('/cells',second.token)).cells.length,1);
+  const revised = await post('/cells/'+cell.id+'/revisions',{title:'shared research',content:'updated secret',
+    previous_version:1,evidence:{result:'updated result'}},token);
+  assert.equal(revised.version,2);
+  assert.equal((await get('/cells',token)).cells.find(item=>item.id===cell.id).restricted,true);
+  assert.deepEqual((await get('/cells',second.token)).cells.map(item=>item.id),[reference.id]);
   if (process.env.HIVE_TEST_AGY === '1') {
     const {invitation: invite} = await post('/invites',{},operator);
     const agyApp = Fastify();

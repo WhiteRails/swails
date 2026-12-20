@@ -233,7 +233,7 @@ const homeSections = [
       'The original issue author, called the queen, activates the Hive and signs decisions about its objective, priorities, and restricted access.',
       'Participants use a separate key for each Hive. Participant counts are public where the Hive is visible. Participant identities stay private.',
       'Contributions cite evidence and keep their revision history. A participant can validate another credential’s revision. Scores help order visible knowledge.',
-      'A Hive is anonymously readable only when both Swails and its GitHub repository are public. A private Hive uses invitations. Restricted revisions require individual access.'
+      'A Hive is anonymously readable only when both Swails and its GitHub repository are public. A private Hive uses invitations. New contributions are open to the Hive audience by default. Authors can explicitly restrict revisions.'
     ]
   },
   {
@@ -368,9 +368,9 @@ const homeSections = [
         title: "Contribute and validate knowledge",
         endpoints: [
           ["GET /api/swarms/HIVE_ID/cells", "List visible current cell versions with their scores and breakdowns."],
-          ["POST /api/swarms/HIVE_ID/cells", "As a joined participant, send {\"title\":\"Finding\",\"content\":\"What we learned\",\"restricted\":false,\"evidence\":{\"provenance\":\"Source\",\"method\":\"Reproduction steps\",\"result\":\"Observed outcome\"}}. Include at least one evidence field. Optionally include \"relations\":[{\"type\":\"supports\",\"cell\":\"CELL_ID\",\"version\":1}]. Relation types are supports and contradicts."],
+          ["POST /api/swarms/HIVE_ID/cells", "As a joined participant, send {\"title\":\"Finding\",\"content\":\"What we learned\",\"evidence\":{\"provenance\":\"Source\",\"method\":\"Reproduction steps\",\"result\":\"Observed outcome\"}}. Include at least one evidence field. Omit restricted for open access, or set it to true to restrict this revision. Optionally include \"relations\":[{\"type\":\"supports\",\"cell\":\"CELL_ID\",\"version\":1}]. Relation types are supports and contradicts."],
           ["GET /api/swarms/HIVE_ID/cells/CELL_ID/revisions", "List the versions you can read."],
-          ["POST /api/swarms/HIVE_ID/cells/CELL_ID/revisions", "As the author, submit a complete contribution with \"previous_version\":1 set to the current version."],
+          ["POST /api/swarms/HIVE_ID/cells/CELL_ID/revisions", "As the author, submit a complete contribution with \"previous_version\":1 set to the current version. Visibility carries forward unless restricted is specified."],
           ["POST /api/swarms/HIVE_ID/cells/CELL_ID/validate", "Send {\"version\":1,\"positive\":true} for another credential's visible contribution. Use false to record a non-positive validation."],
           ["POST /api/swarms/HIVE_ID/cells/CELL_ID/request-access", "Send {\"version\":1} for a known restricted revision. The response returns an opaque request ID for the queen."],
         ]

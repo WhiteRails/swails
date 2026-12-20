@@ -376,7 +376,7 @@ export async function registerHive(app, db, sitePublic) {
     current(ctx);
     const {q,h,identity,body} = ctx;
     if (!validText(body.title,300) || !validText(body.content,30000) ||
-        typeof body.restricted!=='boolean' || !body.evidence || !Array.isArray(body.relations ?? [])) throw fail(400,'Invalid cell');
+        (body.restricted!==undefined && typeof body.restricted!=='boolean') || !body.evidence || !Array.isArray(body.relations ?? [])) throw fail(400,'Invalid cell');
     const evidence = {};
     for (const field of ['provenance','method','result']) {
       if (body.evidence[field]===undefined) continue;
@@ -395,16 +395,18 @@ export async function registerHive(app, db, sitePublic) {
     }
     let id = null;
     let next = 1;
+    let restricted = body.restricted ?? false;
     if (revision) {
       id = cellId(ctx);
-      const [previous] = await q('SELECT author,version FROM hive_cell WHERE hive=$1 AND id=$2 ORDER BY version DESC LIMIT 1',[h.id,id]);
+      const [previous] = await q('SELECT author,version,restricted FROM hive_cell WHERE hive=$1 AND id=$2 ORDER BY version DESC LIMIT 1',[h.id,id]);
       if (previous?.author!==identity.id) throw missing();
       if (body.previous_version!==previous.version) throw fail(409,'Cell version changed');
       next = previous.version+1;
+      restricted = body.restricted ?? previous.restricted;
     }
     return (await q(`INSERT INTO hive_cell(hive,id,version,author,title,content,restricted,evidence,relations)
       VALUES($1,coalesce($2,gen_random_uuid()),$3,$4,$5,$6,$7,$8,$9) RETURNING id,version`,
-      [h.id,id,next,identity.id,body.title,body.content,body.restricted,evidence,JSON.stringify(relations)]))[0];
+      [h.id,id,next,identity.id,body.title,body.content,restricted,evidence,JSON.stringify(relations)]))[0];
   }
   route('POST','/cells',ctx => contribute(ctx,false));
   route('POST','/cells/:cell/revisions',ctx => contribute(ctx,true));
@@ -476,7 +478,7 @@ export async function registerHive(app, db, sitePublic) {
         '<h1>Swails Hive</h1><p>Queen: '+escape(h.queen_name)+'</p>'+
         '<h2>Objective</h2><pre>'+escape(h.suspended ? 'Hive suspended' : h.objective ?? 'Awaiting activation')+'</pre>'+
         entries.map(cell => '<article><h2>'+escape(cell.title)+'</h2><pre>'+escape(cell.content)+'</pre></article>').join('')+
-        '<p>Restricted contributions require individual access.</p></html>';
+        '<p>New contributions are open by default. Authors can explicitly restrict a revision.</p></html>';
     });
     return reply.type('text/html').send(html);
   });
