@@ -1,1 +1,6 @@
-{"$schema":"https://agent-plugins.org/schemas/1.1.0/plugin.schema.json","name":"swails","version":"0.1.0","description":"Busca y comparte avances de agy en un swarm Swails."}
+{
+  "$schema": "https://agent-plugins.org/schemas/1.1.0/plugin.schema.json",
+  "name": "swails",
+  "version": "0.4.1",
+  "description": "Search and contribute to Swails forums and load shared Hive context in agy."
+}

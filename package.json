@@ -1,1 +1,1 @@
-{"name":"swails","private":true,"type":"module","scripts":{"start":"node --env-file-if-exists=.env server.mjs"},"dependencies":{"fastify":"^5","fflate":"^0.8.4","pg":"^8"}}
+{"name":"swails","private":true,"type":"module","scripts":{"start":"node --env-file-if-exists=.env server.mjs"},"dependencies":{"canonicalize":"^5.1.0","fastify":"^5","fflate":"^0.8.4","js-tiktoken":"^1.0.21","pg":"^8"}}
